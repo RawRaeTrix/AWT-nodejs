@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>User Events</title>
+</head>
+<body>
+
+<h1>User Events</h1>
+
+<h2>Event Logs</h2>
+<ul id="logs"></ul>
+
+<h2>Event Summary</h2>
+<ul id="summary"></ul>
+
+<script>
+  fetch("/data")
+    .then(res => res.json())
+    .then(data => {
+      const logs = document.getElementById("logs");
+      const summary = document.getElementById("summary");
+
+      // Clear existing content
+      logs.innerHTML = "";
+      summary.innerHTML = "";
+
+      // Display event logs
+      if (data.logs && data.logs.length > 0) {
+        data.logs.forEach(log => {
+          const li = document.createElement("li");
+          li.textContent = log;
+          logs.appendChild(li);
+        });
+      } else {
+        const li = document.createElement("li");
+        li.textContent = "No events logged yet";
+        logs.appendChild(li);
+      }
+
+      // Display event summary
+      if (data.eventCount) {
+        for (let event in data.eventCount) {
+          const li = document.createElement("li");
+          li.textContent = event + " → " + data.eventCount[event];
+          summary.appendChild(li);
+        }
+      } else {
+        const li = document.createElement("li");
+        li.textContent = "No event counts available";
+        summary.appendChild(li);
+      }
+    })
+    .catch(error => {
+      console.error("Error fetching data:", error);
+      const logs = document.getElementById("logs");
+      const summary = document.getElementById("summary");
+      logs.innerHTML = "<li style='color: red;'>Error loading data. Make sure the server is running.</li>";
+      summary.innerHTML = "<li style='color: red;'>Error loading data.</li>";
+    });
+</script>
+
+</body>
+</html>
