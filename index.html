@@ -1,11 +1,29 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta charset="UTF-8">
   <title>User Events</title>
+  <style>
+    body { font-family: Arial; margin: 30px; }
+    input, button { margin: 5px; padding: 6px; }
+  </style>
 </head>
 <body>
 
-<h1>User Events</h1>
+<h1>User Events Dashboard</h1>
+
+<h2>Trigger Events</h2>
+<input type="text" id="user" placeholder="Username">
+<input type="text" id="item" placeholder="Item / Field">
+
+<br>
+
+<button onclick="send('login')">Login</button>
+<button onclick="send('logout')">Logout</button>
+<button onclick="send('purchase')">Purchase</button>
+<button onclick="send('update')">Update Profile</button>
+
+<hr>
 
 <h2>Event Logs</h2>
 <ul id="logs"></ul>
@@ -14,49 +32,45 @@
 <ul id="summary"></ul>
 
 <script>
+function send(type) {
+  const user = document.getElementById("user").value;
+  const item = document.getElementById("item").value;
+
+  let url = "";
+  if (type === "login") url = `/login?user=${user}`;
+  if (type === "logout") url = `/logout?user=${user}`;
+  if (type === "purchase") url = `/purchase?user=${user}&item=${item}`;
+  if (type === "update") url = `/update?user=${user}&field=${item}`;
+
+  fetch(url).then(loadData);
+}
+
+function loadData() {
   fetch("/data")
     .then(res => res.json())
     .then(data => {
       const logs = document.getElementById("logs");
       const summary = document.getElementById("summary");
 
-      // Clear existing content
       logs.innerHTML = "";
       summary.innerHTML = "";
 
-      // Display event logs
-      if (data.logs && data.logs.length > 0) {
-        data.logs.forEach(log => {
-          const li = document.createElement("li");
-          li.textContent = log;
-          logs.appendChild(li);
-        });
-      } else {
+      data.logs.forEach(l => {
         const li = document.createElement("li");
-        li.textContent = "No events logged yet";
+        li.textContent = l;
         logs.appendChild(li);
-      }
+      });
 
-      // Display event summary
-      if (data.eventCount) {
-        for (let event in data.eventCount) {
-          const li = document.createElement("li");
-          li.textContent = event + " → " + data.eventCount[event];
-          summary.appendChild(li);
-        }
-      } else {
+      for (let e in data.eventCount) {
         const li = document.createElement("li");
-        li.textContent = "No event counts available";
+        li.textContent = `${e} → ${data.eventCount[e]}`;
         summary.appendChild(li);
       }
-    })
-    .catch(error => {
-      console.error("Error fetching data:", error);
-      const logs = document.getElementById("logs");
-      const summary = document.getElementById("summary");
-      logs.innerHTML = "<li style='color: red;'>Error loading data. Make sure the server is running.</li>";
-      summary.innerHTML = "<li style='color: red;'>Error loading data.</li>";
     });
+}
+
+setInterval(loadData, 2000);
+loadData();
 </script>
 
 </body>
