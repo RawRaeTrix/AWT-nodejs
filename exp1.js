@@ -1,13 +1,14 @@
-// Import EventEmitter and HTTP modules
-const EventEmitter = require("events");
+// Import modules
 const http = require("http");
+const url = require("url");
 const fs = require("fs");
 const path = require("path");
+const EventEmitter = require("events");
 
-// Create an event emitter object
+// Create EventEmitter
 const userEvents = new EventEmitter();
 
-// Object to track event counts
+// Event counters
 const eventCount = {
   "user-login": 0,
   "user-logout": 0,
@@ -15,81 +16,90 @@ const eventCount = {
   "profile-update": 0
 };
 
-// Array to store event logs
+// Logs array
 const logs = [];
 
 // Event listeners
-userEvents.on("user-login", (username) => {
+userEvents.on("user-login", (user) => {
   eventCount["user-login"]++;
-  const logMessage = `LOGIN: ${username} logged in`;
-  logs.push(logMessage);
-  console.log(logMessage);
+  logs.push(`LOGIN: ${user} logged in`);
 });
 
-userEvents.on("user-logout", (username) => {
+userEvents.on("user-logout", (user) => {
   eventCount["user-logout"]++;
-  const logMessage = `LOGOUT: ${username} logged out`;
-  logs.push(logMessage);
-  console.log(logMessage);
+  logs.push(`LOGOUT: ${user} logged out`);
 });
 
-userEvents.on("user-purchase", (username, item) => {
+userEvents.on("user-purchase", (user, item) => {
   eventCount["user-purchase"]++;
-  const logMessage = `PURCHASE: ${username} bought ${item}`;
-  logs.push(logMessage);
-  console.log(logMessage);
+  logs.push(`PURCHASE: ${user} bought ${item}`);
 });
 
-userEvents.on("profile-update", (username, field) => {
+userEvents.on("profile-update", (user, field) => {
   eventCount["profile-update"]++;
-  const logMessage = `UPDATE: ${username} updated ${field}`;
-  logs.push(logMessage);
-  console.log(logMessage);
+  logs.push(`UPDATE: ${user} updated ${field}`);
 });
 
-// Summary event
-userEvents.on("summary", () => {
-  console.log("\nEvent Summary:");
-  for (let event in eventCount) {
-    console.log(`${event} → ${eventCount[event]} times`);
-  }
-});
-
-// Emit events multiple times
-userEvents.emit("user-login", "Ayush");
-userEvents.emit("user-purchase", "Ayush", "Laptop");
-userEvents.emit("profile-update", "Ayush", "Email");
-userEvents.emit("user-logout", "Ayush");
-
-userEvents.emit("user-login", "Sagar");
-userEvents.emit("user-purchase", "Sagar", "Phone");
-userEvents.emit("user-logout", "Sagar");
-
-// Trigger summary
-userEvents.emit("summary");
-
-// Create HTTP server
+// Create server
 const server = http.createServer((req, res) => {
-  if (req.url === "/data") {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ logs, eventCount }));
-  } else if (req.url === "/" || req.url === "/index.html") {
+  const parsedUrl = url.parse(req.url, true);
+  const { pathname, query } = parsedUrl;
+
+  // Serve HTML
+  if (pathname === "/" || pathname === "/index.html") {
     fs.readFile(path.join(__dirname, "index.html"), (err, data) => {
       if (err) {
         res.writeHead(500);
-        res.end("Error loading page");
-      } else {
-        res.writeHead(200, { "Content-Type": "text/html" });
-        res.end(data);
+        return res.end("Error loading page");
       }
+      res.writeHead(200, { "Content-Type": "text/html" });
+      return res.end(data);
     });
-  } else {
+  }
+
+  // Login
+  else if (pathname === "/login") {
+    userEvents.emit("user-login", query.user);
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify({ message: "Login event triggered" }));
+  }
+
+  // Logout
+  else if (pathname === "/logout") {
+    userEvents.emit("user-logout", query.user);
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify({ message: "Logout event triggered" }));
+  }
+
+  // Purchase
+  else if (pathname === "/purchase") {
+    userEvents.emit("user-purchase", query.user, query.item);
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify({ message: "Purchase event triggered" }));
+  }
+
+  // Profile update
+  else if (pathname === "/update") {
+    userEvents.emit("profile-update", query.user, query.field);
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify({ message: "Profile update triggered" }));
+  }
+
+  // Data API
+  else if (pathname === "/data") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify({ logs, eventCount }));
+  }
+
+  // Not found
+  else {
     res.writeHead(404);
-    res.end("Not found");
+    return res.end("Route not found");
   }
 });
 
+// Start server
 const PORT = 3000;
 server.listen(PORT, () => {
-  console.log(`\nServer running at http://localhost:${PORT}`);
+  console.log(`Server running at http://localhost:${PORT}`);
 });
